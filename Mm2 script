@@ -1,0 +1,470 @@
+-- [[ MOUADKA5 SCRIPTS - MM2 ULTIMATE MULTI-TOOL (V6) ]]
+-- Target Executor: Delta Executor (Mobile & PC)
+-- Theme: Crimson Red & Dark Black (Compact Wide Layout)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Global Toggle Variables
+_G.ESPEnabled = false
+_G.AutoGetGun = false
+_G.HitboxSize = 1 
+
+-- Create Screen GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Mouadka5Menu"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- Main Frame (Wide and Compact Layout)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BorderColor3 = Color3.fromRGB(235, 10, 30)
+MainFrame.BorderSizePixel = 2
+MainFrame.Position = UDim2.new(0.2, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 540, 0, 260)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 8)
+Corner.Parent = MainFrame
+
+-- Title Banner
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "MOUADKA5 SCRIPTS — MM2 MULTI-TOOL V6"
+Title.TextColor3 = Color3.fromRGB(235, 10, 30)
+Title.TextSize = 15
+Title.BorderSizePixel = 0
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = Title
+
+-- Mini Floating Toggle Icon
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Name = "ToggleIcon"
+ToggleButton.Parent = ScreenGui
+ToggleButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ToggleButton.BorderColor3 = Color3.fromRGB(235, 10, 30)
+ToggleButton.BorderSizePixel = 1
+ToggleButton.Position = UDim2.new(0.05, 0, 0.15, 0)
+ToggleButton.Size = UDim2.new(0, 45, 0, 45)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.Text = "M"
+ToggleButton.TextColor3 = Color3.fromRGB(235, 10, 30)
+ToggleButton.TextSize = 20
+ToggleButton.Active = true
+ToggleButton.Draggable = true
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 22)
+ToggleCorner.Parent = ToggleButton
+
+ToggleButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+    ToggleButton.Text = MainFrame.Visible and "X" or "M"
+end)
+
+-- Small Button Creator Helper
+local function createSmallButton(parent, name, text, size, position, isClickOnly, callback)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Parent = parent
+    button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    button.BorderColor3 = Color3.fromRGB(235, 10, 30)
+    button.BorderSizePixel = 1
+    button.Position = position
+    button.Size = size
+    button.Font = Enum.Font.GothamSemibold
+    button.Text = isClickOnly and text or text .. ": OFF"
+    button.TextColor3 = Color3.fromRGB(200, 200, 200)
+    button.TextSize = 11
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 4)
+    btnCorner.Parent = button
+
+    local enabled = false
+    button.MouseButton1Click:Connect(function()
+        if isClickOnly then
+            button.BackgroundColor3 = Color3.fromRGB(235, 10, 30)
+            button.TextColor3 = Color3.fromRGB(255, 255, 255)
+            task.wait(0.12)
+            button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+            button.TextColor3 = Color3.fromRGB(200, 200, 200)
+            callback()
+        else
+            enabled = not enabled
+            if enabled then
+                button.BackgroundColor3 = Color3.fromRGB(235, 10, 30)
+                button.TextColor3 = Color3.fromRGB(255, 255, 255)
+                button.Text = text .. ": ON"
+            else
+                button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+                button.TextColor3 = Color3.fromRGB(200, 200, 200)
+                button.Text = text .. ": OFF"
+            end
+            callback(enabled)
+        end
+    end)
+    return button
+end
+
+-- /// MM2 ROLE GETTERS ///
+local function getMurderer()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Character then
+            if p.Character:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife")) then
+                return p
+            end
+        end
+    end
+    return nil
+end
+
+local function getSheriff()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Character then
+            if p.Character:FindFirstChild("Gun") or (p.Backpack and p.Backpack:FindFirstChild("Gun")) then
+                return p
+            end
+        end
+    end
+    return nil
+end
+
+local function getPlayerByPartialName(name)
+    name = name:lower()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and (p.Name:lower():sub(1, #name) == name or p.DisplayName:lower():sub(1, #name) == name) then
+            return p
+        end
+    end
+    return nil
+end
+
+-- /// COLUMN 1: COMBAT, UTILITY & HITBOX (LEFT) ///
+local Col1X = 0.04
+
+createSmallButton(MainFrame, "AutoShootBtn", "Auto Shoot Murder", UDim2.new(0, 220, 0, 28), UDim2.new(Col1X, 0, 0.18, 0), true, function()
+    local murderer = getMurderer()
+    local selfChar = LocalPlayer.Character
+    local gun = selfChar and (selfChar:FindFirstChild("Gun") or (LocalPlayer.Backpack and LocalPlayer.Backpack:FindFirstChild("Gun")))
+    
+    if murderer and murderer.Character and murderer.Character:FindFirstChild("HumanoidRootPart") and gun then
+        if gun.Parent == LocalPlayer.Backpack then
+            gun.Parent = selfChar
+        end
+        task.wait(0.05)
+        local targetPart = murderer.Character.HumanoidRootPart
+        workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, targetPart.Position)
+        gun:Activate()
+    end
+end)
+
+createSmallButton(MainFrame, "AutoGetGunBtn", "Auto Collect Gun", UDim2.new(0, 220, 0, 28), UDim2.new(Col1X, 0, 0.32, 0), false, function(val)
+    _G.AutoGetGun = val
+end)
+
+createSmallButton(MainFrame, "ESPBtn", "Role ESP (Wallhack)", UDim2.new(0, 220, 0, 28), UDim2.new(Col1X, 0, 0.46, 0), false, function(val)
+    _G.ESPEnabled = val
+end)
+
+-- HITBOX SLIDER DESIGN (1 to 15 Slider)
+local SliderFrame = Instance.new("Frame")
+SliderFrame.Name = "SliderFrame"
+SliderFrame.Parent = MainFrame
+SliderFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+SliderFrame.BorderColor3 = Color3.fromRGB(235, 10, 30)
+SliderFrame.Position = UDim2.new(Col1X, 0, 0.60, 0)
+SliderFrame.Size = UDim2.new(0, 220, 0, 38)
+
+local SliderCorner = Instance.new("UICorner")
+SliderCorner.CornerRadius = UDim.new(0, 4)
+SliderCorner.Parent = SliderFrame
+
+local SliderTitle = Instance.new("TextLabel")
+SliderTitle.Parent = SliderFrame
+SliderTitle.BackgroundTransparency = 1
+SliderTitle.Position = UDim2.new(0, 5, 0, 2)
+SliderTitle.Size = UDim2.new(1, -10, 0, 15)
+SliderTitle.Font = Enum.Font.GothamBold
+SliderTitle.Text = "Target Hitbox Size: 1"
+SliderTitle.TextColor3 = Color3.fromRGB(200, 200, 200)
+SliderTitle.TextSize = 10
+SliderTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local SliderTrack = Instance.new("Frame")
+SliderTrack.Parent = SliderFrame
+SliderTrack.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+SliderTrack.Position = UDim2.new(0, 10, 0, 22)
+SliderTrack.Size = UDim2.new(0, 200, 0, 6)
+
+local SliderButton = Instance.new("TextButton")
+SliderButton.Parent = SliderTrack
+SliderButton.BackgroundColor3 = Color3.fromRGB(235, 10, 30)
+SliderButton.Position = UDim2.new(0, 0, -0.7, 0)
+SliderButton.Size = UDim2.new(0, 14, 0, 14)
+SliderButton.Text = ""
+
+local SBtnCorner = Instance.new("UICorner")
+SBtnCorner.CornerRadius = UDim.new(0, 7)
+SBtnCorner.Parent = SliderButton
+
+-- Slide Manipulation Physics
+local dragging = false
+SliderButton.MouseButton1Down:Connect(function() dragging = true end)
+game:GetService("UserInputService").InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local relativeX = input.Position.X - SliderTrack.AbsolutePosition.X
+        local percentage = math.clamp(relativeX / SliderTrack.AbsoluteSize.X, 0, 1)
+        SliderButton.Position = UDim2.new(percentage, -7, -0.7, 0)
+        
+        local value = math.round(1 + (percentage * 14))
+        _G.HitboxSize = value
+        SliderTitle.Text = "Target Hitbox Size: " .. tostring(value)
+    end
+end)
+
+
+-- /// COLUMN 2: INSTANT FLING & TELEPORTATION (RIGHT) ///
+local Col2X = 0.52
+
+-- High-Velocity Instant Fling Engine (Fatal/Kill Fling)
+local function flingTargetPlayer(target)
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChild("Humanoid")
+    
+    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") and hrp and hum then
+        local targetHRP = target.Character.HumanoidRootPart
+        local savedLocation = hrp.CFrame
+        
+        -- Bypass standard Roblox ragdoll & seating restrictions
+        hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+        hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
+        
+        -- Inject high-velocity forces directly
+        local bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+        bodyVelocity.Velocity = Vector3.new(50000, 50000, 50000) -- Fatal threshold
+        bodyVelocity.Parent = hrp
+        
+        local angularVelocity = Instance.new("BodyAngularVelocity")
+        angularVelocity.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+        angularVelocity.AngularVelocity = Vector3.new(0, 50000, 0)
+        angularVelocity.Parent = hrp
+
+        -- Fast target overlap loop
+        for i = 1, 40 do
+            if not target.Character or not target.Character:FindFirstChild("HumanoidRootPart") then break end
+            hrp.CFrame = targetHRP.CFrame * CFrame.new(0, 0.05, 0)
+            task.wait(0.01)
+        end
+        
+        bodyVelocity:Destroy()
+        angularVelocity:Destroy()
+        task.wait(0.1)
+        hrp.CFrame = savedLocation
+        hum:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+    end
+end
+
+createSmallButton(MainFrame, "FlingSheriffBtn", "Fling Sheriff", UDim2.new(0, 105, 0, 28), UDim2.new(Col2X, 0, 0.18, 0), true, function()
+    local sheriff = getSheriff()
+    if sheriff then flingTargetPlayer(sheriff) end
+end)
+
+createSmallButton(MainFrame, "FlingMurderBtn", "Fling Murder", UDim2.new(0, 110, 0, 28), UDim2.new(Col2X + 0.22, 0, 0.18, 0), true, function()
+    local murderer = getMurderer()
+    if murderer then flingTargetPlayer(murderer) end
+end)
+
+-- Player Partial Name Box
+local TargetInput = Instance.new("TextBox")
+TargetInput.Name = "TargetInput"
+TargetInput.Parent = MainFrame
+TargetInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+TargetInput.BorderColor3 = Color3.fromRGB(235, 10, 30)
+TargetInput.Position = UDim2.new(Col2X, 0, 0.32, 0)
+TargetInput.Size = UDim2.new(0, 220, 0, 28)
+TargetInput.Font = Enum.Font.Gotham
+TargetInput.PlaceholderText = "Type Player Name..."
+TargetInput.Text = ""
+TargetInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+TargetInput.TextSize = 11
+
+local InputCorner = Instance.new("UICorner")
+InputCorner.CornerRadius = UDim.new(0, 4)
+InputCorner.Parent = TargetInput
+
+createSmallButton(MainFrame, "FlingCustomBtn", "Fling Target (First Letters)", UDim2.new(0, 220, 0, 28), UDim2.new(Col2X, 0, 0.46, 0), true, function()
+    local inputName = TargetInput.Text
+    if inputName ~= "" then
+        local target = getPlayerByPartialName(inputName)
+        if target then flingTargetPlayer(target) end
+    end
+end)
+
+-- Dynamic Teleport To Map Button (Saves Space on Row 1)
+createSmallButton(MainFrame, "TPMapBtn", "Teleport to Map (TP to Player)", UDim2.new(0, 220, 0, 28), UDim2.new(Col2X, 0, 0.60, 0), true, function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        -- Find a random player who is currently loaded and alive in the game round
+        local targetPlayer = nil
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                targetPlayer = p
+                break
+            end
+        end
+        
+        -- Teleport instantly to their location if found
+        if targetPlayer then
+            hrp.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+        end
+    end
+end)
+
+
+-- /// BACKGROUND ENGINE: FIXED AUTO-GET GUN (INSTANT AUTO-TP) ///
+task.spawn(function()
+    while task.wait(0.05) do
+        if _G.AutoGetGun then
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            
+            -- Detect physical dropped weapon box in workspace
+            local gunDrop = workspace:FindFirstChild("GunDrop")
+            
+            if gunDrop and hrp then
+                local savedLocation = hrp.CFrame
+                
+                -- Instantaneous dynamic teleport sequence
+                hrp.CFrame = gunDrop.CFrame
+                
+                -- Force interaction bypass via connection touch emulator
+                if firetouchinterest then
+                    firetouchinterest(hrp, gunDrop, 0)
+                    task.wait()
+                    firetouchinterest(hrp, gunDrop, 1)
+                end
+                
+                task.wait(0.08)
+                hrp.CFrame = savedLocation
+            end
+        end
+    end
+end)
+
+
+-- /// BACKGROUND ENGINE: PERSISTENT HITBOX EXPANDER ///
+task.spawn(function()
+    while task.wait(0.1) do
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
+                if rootPart then
+                    if _G.HitboxSize > 1 then
+                        rootPart.Size = Vector3.new(_G.HitboxSize, _G.HitboxSize, _G.HitboxSize)
+                        rootPart.CanCollide = false
+                        rootPart.Transparency = 0.6
+                    else
+                        rootPart.Size = Vector3.new(2, 2, 1)
+                        rootPart.CanCollide = true
+                        rootPart.Transparency = 1
+                    end
+                end
+            end
+        end
+    end
+end)
+
+
+-- /// BACKGROUND ENGINE: PERSISTENT DYNAMIC ESP ///
+local function applyPersistentESP(player)
+    player.CharacterAdded:Connect(function(character)
+        task.wait(0.5)
+        if not _G.ESPEnabled then return end
+        
+        local old = character:FindFirstChild("MM2_ESP_Highlight")
+        if old then old:Destroy() end
+        
+        local highlight = Instance.new("Highlight")
+        highlight.Name = "MM2_ESP_Highlight"
+        highlight.FillTransparency = 0.5
+        highlight.OutlineTransparency = 0
+        highlight.Adornee = character
+        highlight.Parent = character
+    end)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then applyPersistentESP(player) end
+end
+Players.PlayerAdded:Connect(applyPersistentESP)
+
+RunService.RenderStepped:Connect(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local highlight = player.Character:FindFirstChild("MM2_ESP_Highlight")
+            
+            if _G.ESPEnabled then
+                if not highlight then
+                    highlight = Instance.new("Highlight")
+                    highlight.Name = "MM2_ESP_Highlight"
+                    highlight.FillTransparency = 0.5
+                    highlight.OutlineTransparency = 0
+                    highlight.Adornee = player.Character
+                    highlight.Parent = player.Character
+                end
+                
+                local hasKnife = player.Character:FindFirstChild("Knife") or (player.Backpack and player.Backpack:FindFirstChild("Knife"))
+                local hasGun = player.Character:FindFirstChild("Gun") or (player.Backpack and player.Backpack:FindFirstChild("Gun"))
+
+                if hasKnife then
+                    highlight.FillColor = Color3.fromRGB(235, 10, 30)
+                    highlight.OutlineColor = Color3.fromRGB(255, 0, 0)
+                elseif hasGun then
+                    highlight.FillColor = Color3.fromRGB(0, 100, 255)
+                    highlight.OutlineColor = Color3.fromRGB(0, 180, 255)
+                else
+                    highlight.FillColor = Color3.fromRGB(0, 255, 100)
+                    highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+                end
+            else
+                if highlight then highlight:Destroy() end
+            end
+        end
+    end
+end)
+
+
+-- Bottom Credit Text
+local Credits = Instance.new("TextLabel")
+Credits.Name = "Credits"
+Credits.Parent = MainFrame
+Credits.BackgroundTransparency = 1
+Credits.Position = UDim2.new(0, 0, 0.90, 0)
+Credits.Size = UDim2.new(1, 0, 0, 20)
+Credits.Font = Enum.Font.SourceSansItalic
+Credits.Text = "Ultimate Design for Delta Executor • V6"
+Credits.TextColor3 = Color3.fromRGB(120, 120, 120)
+Credits.TextSize = 10
+
+print("MM2 Ultimate Multi-Tool V6 by MOUADKA5 SCRIPTS Successfully Loaded!")
